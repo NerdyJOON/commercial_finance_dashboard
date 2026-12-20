@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Commercial Finance &amp; GTM Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #f8fafc; color: #0f172a; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; background: #e2e8f0; border-radius: 9999px; outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb, input[type="range"]::-moz-range-thumb {
+      -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%;
+      background: #0f172a; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35); cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); background: #4f46e5; }
+    .ssot-tab { padding: 0.75rem 1rem; font-size: 0.875rem; font-weight: 600; color: #64748b; border-bottom: 2px solid transparent; cursor: pointer; background: none; }
+    .ssot-tab.active { color: #0f172a; border-bottom-color: #4f46e5; }
+    .preset-btn { padding: 0.375rem 0.75rem; font-size: 0.75rem; font-weight: 500; border-radius: 0.5rem; border: 1px solid #e2e8f0; background: #fff; color: #334155; cursor: pointer; }
+    .preset-btn:hover { background: #f8fafc; }
+    .preset-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+  <div class="sticky top-0 z-30">
+    <nav class="bg-white border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex gap-1">
+          <button type="button" class="ssot-tab active" data-tab="finance">Executive P&amp;L, PVM &amp; WC</button>
+          <button type="button" class="ssot-tab" data-tab="funnel">Funnel, CAC &amp; Payback</button>
+        </div>
+        <div id="ssotSyncSummary" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full tabular-nums"></div>
+      </div>
+    </nav>
+
+    <header class="bg-white border-b border-slate-200 shadow-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="relative w-10 h-10 rounded-xl overflow-hidden bg-slate-900 text-white flex items-center justify-center font-bold text-xs shrink-0">
+            <span>KA</span>
+            <img src="Kawa_analyst.png" alt="Kawa the analyst" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()" />
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">Commercial Finance &amp; Working Capital Simulator</h1>
+            <p id="headerSub" class="text-xs text-slate-500 mt-0.5"></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-preset="baseline" class="preset-btn active">Baseline</button>
+          <button type="button" data-preset="hike" class="preset-btn">Price Hike (+8% ACV)</button>
+          <button type="button" data-preset="surge" class="preset-btn">Mkt Surge (+40% Spend)</button>
+          <button type="button" data-preset="enable" class="preset-btn">Sales Enablement (+4 pts)</button>
+          <button type="button" data-preset="wc" class="preset-btn">WC Optimization</button>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <!-- TAB 1 -->
+  <main id="tab-finance" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 col-span-full">
+        <h3 class="text-sm font-bold text-slate-900">Executive Commentary</h3>
+        <div id="ssotCommentary" class="text-sm text-slate-700 leading-relaxed space-y-3 mt-3"></div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex justify-between gap-2"><span class="text-[11px] font-semibold text-slate-500 uppercase">Total Revenue</span><span id="revBadge"></span></div>
+        <div id="revKpi" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums"></div>
+        <div id="revSub" class="text-[11px] text-slate-400 mt-1 tabular-nums"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex justify-between gap-2"><span class="text-[11px] font-semibold text-slate-500 uppercase">Gross Profit</span><span id="gpBadge"></span></div>
+        <div id="gpKpi" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums"></div>
+        <div id="gpSub" class="text-[11px] text-slate-500 mt-1 tabular-nums"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex justify-between gap-2"><span class="text-[11px] font-semibold text-slate-500 uppercase">Operating Profit (EBIT)</span><span id="ebitBadge"></span></div>
+        <div id="ebitKpi" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums"></div>
+        <div id="ebitSub" class="text-[11px] text-slate-400 mt-1 tabular-nums"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex justify-between gap-2"><span class="text-[11px] font-semibold text-slate-500 uppercase">Est. Free Cash Flow</span><span id="fcfBadge"></span></div>
+        <div id="fcfKpi" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums"></div>
+        <div id="fcfSub" class="text-[11px] text-slate-400 mt-1 tabular-nums"></div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>Product A (Core Platform)</h2>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">75% of ACV</span>
+        </div>
+        <div id="aBaseInfo" class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 mb-4 flex flex-wrap justify-between gap-2 border border-slate-100 tabular-nums"></div>
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between items-center gap-2 mb-1.5">
+              <label for="aPriceD" class="text-xs font-semibold text-slate-700">Price Change (%)</label>
+              <div class="flex items-center gap-2 tabular-nums"><span id="aPriceVal" class="text-xs font-bold"></span><span id="aPricePill"></span></div>
+            </div>
+            <input id="aPriceD" type="range" min="-20" max="20" step="0.5" value="0" />
+          </div>
+          <div>
+            <div class="flex justify-between items-center gap-2 mb-1.5">
+              <label for="aCostD" class="text-xs font-semibold text-slate-700">Unit Cost Change (%)</label>
+              <div class="flex items-center gap-2 tabular-nums"><span id="aCostVal" class="text-xs font-bold"></span><span id="aCostPill"></span></div>
+            </div>
+            <input id="aCostD" type="range" min="-15" max="25" step="0.5" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>Product B (Add-On Module)</h2>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">25% of ACV</span>
+        </div>
+        <div id="bBaseInfo" class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 mb-4 flex flex-wrap justify-between gap-2 border border-slate-100 tabular-nums"></div>
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between items-center gap-2 mb-1.5">
+              <label for="bPriceD" class="text-xs font-semibold text-slate-700">Price Change (%)</label>
+              <div class="flex items-center gap-2 tabular-nums"><span id="bPriceVal" class="text-xs font-bold"></span><span id="bPricePill"></span></div>
+            </div>
+            <input id="bPriceD" type="range" min="-20" max="20" step="0.5" value="0" />
+          </div>
+          <div>
+            <div class="flex justify-between items-center gap-2 mb-1.5">
+              <label for="bCostD" class="text-xs font-semibold text-slate-700">Unit Cost Change (%)</label>
+              <div class="flex items-center gap-2 tabular-nums"><span id="bCostVal" class="text-xs font-bold"></span><span id="bCostPill"></span></div>
+            </div>
+            <input id="bCostD" type="range" min="-15" max="25" step="0.5" value="0" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">Working Capital &amp; CapEx Drivers</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div><div class="flex justify-between mb-1.5"><label for="dsoD" class="text-xs font-semibold text-slate-700">DSO Variance</label><span id="dsoPill"></span></div><input id="dsoD" type="range" min="-20" max="20" step="1" value="0" /></div>
+        <div><div class="flex justify-between mb-1.5"><label for="dioD" class="text-xs font-semibold text-slate-700">DIO Variance</label><span id="dioPill"></span></div><input id="dioD" type="range" min="-20" max="20" step="1" value="0" /></div>
+        <div><div class="flex justify-between mb-1.5"><label for="dpoD" class="text-xs font-semibold text-slate-700">DPO Variance</label><span id="dpoPill"></span></div><input id="dpoD" type="range" min="-15" max="20" step="1" value="0" /></div>
+        <div><div class="flex justify-between mb-1.5"><label for="capexD" class="text-xs font-semibold text-slate-700">CapEx (% of Rev)</label><span id="capexPill"></span></div><input id="capexD" type="range" min="-2" max="6" step="0.5" value="0" /></div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-bold text-slate-900">Gross Profit Bridge (Baseline → Adjusted)</h3>
+        <p class="text-xs text-slate-500 mb-4">Reconciles New ARR Price, Deals Volume, Cost &amp; Base ARR</p>
+        <div class="relative h-72 w-full"><canvas id="pvmChart"></canvas></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-bold text-slate-900">Cash Conversion Cycle Comparison</h3>
+        <p class="text-xs text-slate-500 mb-4">Baseline vs. Adjusted DSO, DIO, DPO (offset) &amp; Net CCC</p>
+        <div class="relative h-72 w-full"><canvas id="cccChart"></canvas></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 2 -->
+  <main id="tab-funnel" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex justify-between gap-2"><span class="text-[11px] font-semibold text-slate-500 uppercase">New ARR</span><span id="arrBadge"></span></div>
+        <div id="arrKpi" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums"></div>
+        <div id="arrSub" class="text-[11px] text-slate-400 mt-1 tabular-nums"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex justify-between gap-2"><span class="text-[11px] font-semibold text-slate-500 uppercase">Win Rate (Won ÷ Opps)</span><span id="winBadge"></span></div>
+        <div id="winKpi" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums"></div>
+        <div id="winSub" class="text-[11px] text-slate-400 mt-1 tabular-nums"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex justify-between gap-2"><span class="text-[11px] font-semibold text-slate-500 uppercase">Blended CAC</span><span id="cacBadge"></span></div>
+        <div id="cacKpi" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums"></div>
+        <div id="cacSub" class="text-[11px] text-slate-400 mt-1 tabular-nums"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex justify-between gap-2"><span class="text-[11px] font-semibold text-slate-500 uppercase">CAC Payback</span><span id="pbBadge"></span></div>
+        <div id="pbKpi" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums"></div>
+        <div id="pbSub" class="text-[11px] text-slate-400 mt-1 tabular-nums"></div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">GTM Funnel Drivers (Shared with P&amp;L)</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div><div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5"><label for="mktD">Marketing Spend (%)</label><span id="mktPill" class="tabular-nums"></span></div><input id="mktD" type="range" min="-30" max="50" step="5" value="0" /></div>
+        <div><div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5"><label for="salesD">Sales Spend (%)</label><span id="salesPill" class="tabular-nums"></span></div><input id="salesD" type="range" min="-30" max="50" step="5" value="0" /></div>
+        <div><div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5"><label for="elast">Win-Rate Price Elasticity</label><span id="elastVal" class="tabular-nums"></span></div><input id="elast" type="range" min="-3" max="0" step="0.1" value="-1.2" /></div>
+        <div><div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5"><label for="l2oD">Lead → Opp (pts)</label><span id="l2oVal" class="tabular-nums"></span></div><input id="l2oD" type="range" min="-5" max="5" step="0.5" value="0" /></div>
+        <div><div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5"><label for="cwD">Close-Won Ratio (pts)</label><span id="cwVal" class="tabular-nums"></span></div><input id="cwD" type="range" min="-10" max="10" step="0.5" value="0" /></div>
+        <div><div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5"><label for="churnD">Annual Churn (pts)</label><span id="churnVal" class="tabular-nums"></span></div><input id="churnD" type="range" min="-5" max="10" step="0.5" value="0" /></div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Break-Even Deals &amp; Sales Capacity</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Deals needed to hold New ARR flat: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-[11px]">BE % deals = 1 / (1 + ΔP) − 1</code></p>
+        </div>
+        <span id="fnDecisionBadge" class="inline-flex items-center justify-center px-3.5 py-1 rounded-full text-xs font-bold tracking-wide"></span>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100"><div class="text-[11px] font-semibold text-slate-500 uppercase">Break-Even Deal Change</div><div id="beDealChgVal" class="text-xl font-bold mt-1 tabular-nums"></div><div id="beDealChgSub" class="text-[11px] text-slate-500 mt-0.5 tabular-nums"></div></div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100"><div class="text-[11px] font-semibold text-slate-500 uppercase">Actual Deal Change</div><div id="actDealChgVal" class="text-xl font-bold mt-1 tabular-nums"></div><div id="actDealChgSub" class="text-[11px] text-slate-500 mt-0.5 tabular-nums"></div></div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100"><div class="text-[11px] font-semibold text-slate-500 uppercase">Buffer</div><div id="dealBufVal" class="text-xl font-bold mt-1 tabular-nums"></div><div id="dealBufSub" class="text-[11px] text-slate-500 mt-0.5 tabular-nums"></div></div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100"><div class="text-[11px] font-semibold text-slate-500 uppercase">Sales Capacity Use</div><div id="capUseVal" class="text-xl font-bold mt-1 tabular-nums"></div><div id="capUseSub" class="text-[11px] text-slate-500 mt-0.5 tabular-nums"></div></div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-bold text-slate-900">Funnel Stage Index</h3>
+        <p class="text-xs text-slate-500 mb-4">Baseline = 100 across Leads, Opps, Wins &amp; New ARR</p>
+        <div class="relative h-72 w-full"><canvas id="fnFunnelChart"></canvas></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-bold text-slate-900">Price Sweep: New ARR vs. CAC Payback</h3>
+        <p class="text-xs text-slate-500 mb-4">Uniform A/B price shift; larger dot = current blended ACV delta</p>
+        <div class="relative h-72 w-full"><canvas id="fnPriceChart"></canvas></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const BASE = {
+      baseRev: 1080000, baseGM: 0.80, gaOpex: 240000,
+      mkt: 300000, sales: 500000, cpl: 300, leadElast: 0.8,
+      l2o: 15, dec: 80, cw: 25, repCost: 100000, oppsPerRep: 30, churn: 15,
+      aPrice: 18000, aCost: 3000, bPrice: 6000, bCost: 1800,
+      dso: 45, dio: 60, dpo: 35, capexPct: 4.0
+    };
+
+    const EMPTY_STATE = {
+      mktD: 0, salesD: 0, elast: -1.2, l2oD: 0, cwD: 0, churnD: 0,
+      aPriceD: 0, aCostD: 0, bPriceD: 0, bCostD: 0,
+      dsoD: 0, dioD: 0, dpoD: 0, capexD: 0
+    };
+    const STATE = { ...EMPTY_STATE };
+
+    const PRESETS = {
+      baseline: { ...EMPTY_STATE },
+      hike:     { ...EMPTY_STATE, aPriceD: 8, bPriceD: 8 },
+      surge:    { ...EMPTY_STATE, mktD: 40 },
+      enable:   { ...EMPTY_STATE, salesD: 10, l2oD: 1, cwD: 4 },
+      wc:       { ...EMPTY_STATE, dsoD: -10, dioD: -8, dpoD: 5 }
+    };
+
+    const usd = (n) => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US');
+    const sUsd = (n) => (n > 0 ? '+' : n < 0 ? '-' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+    const sg = (n, d) => (n > 0 ? '+' : '') + n.toFixed(d);
+    const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+    const TONES = {
+      pos: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+      neg: 'bg-rose-50 text-rose-700 border border-rose-200',
+      neu: 'bg-slate-100 text-slate-700 border border-slate-200'
+    };
+
+    function setTone(id, text, delta, invert = false) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      const eff = invert ? -delta : delta;
+      const tone = Math.abs(eff) < 1e-6 ? 'neu' : eff > 0 ? 'pos' : 'neg';
+      el.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${TONES[tone]}`;
+    }
+
+    function computeModel(s, baseDeals = null) {
+      const mkt = BASE.mkt * (1 + s.mktD / 100);
+      const sales = BASE.sales * (1 + s.salesD / 100);
+      const sm = mkt + sales;
+      const leads = (BASE.mkt / BASE.cpl) * Math.pow(mkt / BASE.mkt, BASE.leadElast);
+      const l2o = Math.max(1, BASE.l2o + s.l2oD) / 100;
+      const opps = leads * l2o;
+      const cap = (sales / BASE.repCost) * BASE.oppsPerRep;
+      const util = cap > 0 ? opps / cap : 1;
+      const capEff = util <= 1 ? 1 : Math.max(0.6, 1 - 0.5 * (util - 1));
+
+      const aPrice = BASE.aPrice * (1 + s.aPriceD / 100);
+      const bPrice = BASE.bPrice * (1 + s.bPriceD / 100);
+      const aCost = BASE.aCost * (1 + s.aCostD / 100);
+      const bCost = BASE.bCost * (1 + s.bCostD / 100);
+      const acv = aPrice + bPrice;
+      const baseAcv = BASE.aPrice + BASE.bPrice;
+      const pricePct = (acv / baseAcv - 1) * 100;
+
+      const priceEff = Math.max(0.1, 1 + s.elast * pricePct / 100);
+      const cwBase = Math.min(80, Math.max(2, BASE.cw + s.cwD)) / 100;
+      const cw = Math.min(0.9, cwBase * priceEff * capEff);
+      const deals = opps * (BASE.dec / 100) * cw;
+      const newArr = deals * acv;
+
+      const existingCOGS = BASE.baseRev * (1 - BASE.baseGM);
+      const newCOGS = deals * (aCost + bCost);
+      const totalRev = BASE.baseRev + newArr;
+      const totalCOGS = existingCOGS + newCOGS;
+      const totalGP = totalRev - totalCOGS;
+      const ebit = totalGP - sm - BASE.gaOpex;
+
+      const dso = BASE.dso + s.dsoD;
+      const dio = BASE.dio + s.dioD;
+      const dpo = BASE.dpo + s.dpoD;
+      const ccc = dso + dio - dpo;
+      const capexPct = Math.max(0, BASE.capexPct + s.capexD);
+
+      const refDeals = baseDeals ?? deals;
+      const baseNWC = (BASE.baseRev + refDeals * baseAcv) * BASE.dso / 365 + (existingCOGS + refDeals * (BASE.aCost + BASE.bCost)) * (BASE.dio - BASE.dpo) / 365;
+      const scenNWC = totalRev * dso / 365 + totalCOGS * (dio - dpo) / 365;
+      const deltaNWC = baseDeals === null ? 0 : scenNWC - baseNWC;
+      const capex = totalRev * capexPct / 100;
+      const fcf = ebit - capex - deltaNWC;
+
+      const gpPerDeal = (aPrice - aCost) + (bPrice - bCost);
+      const cac = deals > 0 ? sm / deals : Infinity;
+      const payback = gpPerDeal > 0 ? cac / (gpPerDeal / 12) : Infinity;
+      const ltvCac = cac > 0 ? (gpPerDeal / (Math.max(2, BASE.churn + s.churnD) / 100)) / cac : 0;
+
+      return {
+        mkt, sales, sm, leads, opps, cap, util, cw, deals, acv, baseAcv, pricePct, newArr,
+        totalRev, totalGP, ebit, dso, dio, dpo, ccc, capexPct, capex, deltaNWC, fcf,
+        aPrice, bPrice, aCost, bCost, cac, payback, ltvCac, winRate: opps > 0 ? deals / opps : 0
+      };
+    }
+
+    const BASE_OUT = computeModel(EMPTY_STATE);
+    let pvmChart, cccChart, fnChart, priceChart;
+
+    function initCharts() {
+      pvmChart = new Chart(document.getElementById('pvmChart'), {
+        type: 'bar',
+        data: { labels: ['Base GP', 'New ARR Price', 'Deals Vol', 'Unit Cost', 'Adj. GP'], datasets: [{ data: [], borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: (v) => '$' + (v / 1000).toFixed(0) + 'k' } } } }
+      });
+
+      const barOpts = { responsive: true, maintainAspectRatio: false };
+      cccChart = new Chart(document.getElementById('cccChart'), {
+        type: 'bar',
+        data: { labels: ['DSO', 'DIO', 'DPO (Offset)', 'Net CCC'], datasets: [{ label: 'Baseline', data: [BASE.dso, BASE.dio, -BASE.dpo, BASE.dso + BASE.dio - BASE.dpo], backgroundColor: '#cbd5e1', borderRadius: 6 }, { label: 'Adjusted', data: [], backgroundColor: '#0f172a', borderRadius: 6 }] },
+        options: barOpts
+      });
+
+      fnChart = new Chart(document.getElementById('fnFunnelChart'), {
+        type: 'bar',
+        data: { labels: ['Leads', 'Opps', 'Wins', 'New ARR'], datasets: [{ label: 'Baseline (100)', data: [100, 100, 100, 100], backgroundColor: '#cbd5e1', borderRadius: 6 }, { label: 'Adjusted', data: [], backgroundColor: '#4f46e5', borderRadius: 6 }] },
+        options: barOpts
+      });
+
+      priceChart = new Chart(document.getElementById('fnPriceChart'), {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'New ARR ($k)', data: [], borderColor: '#0f172a', backgroundColor: '#0f172a', yAxisID: 'y', tension: 0.25, pointRadius: [] }, { label: 'CAC payback (months)', data: [], borderColor: '#4f46e5', backgroundColor: '#4f46e5', yAxisID: 'y1', tension: 0.25, pointRadius: [] }] },
+        options: {
+          responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 10, font: { size: 11 }, color: '#475569' } } },
+          scales: {
+            y: { position: 'left', grid: { color: '#f1f5f9' }, ticks: { color: '#64748b', font: { size: 11 }, callback: (v) => '$' + Number(v).toFixed(0) + 'k' } },
+            y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#64748b', font: { size: 11 }, callback: (v) => Number(v).toFixed(1) + ' mo' } },
+            x: { grid: { display: false }, ticks: { color: '#334155', font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderStaticMeta() {
+      const aCM = BASE.aPrice - BASE.aCost, bCM = BASE.bPrice - BASE.bCost;
+      setText('aBaseInfo', `Base Price: ${usd(BASE.aPrice)} | Base Cost: ${usd(BASE.aCost)} | Base CM: ${usd(aCM)} (${(aCM / BASE.aPrice * 100).toFixed(1)}%)`);
+      setText('bBaseInfo', `Base Price: ${usd(BASE.bPrice)} | Base Cost: ${usd(BASE.bCost)} | Base CM: ${usd(bCM)} (${(bCM / BASE.bPrice * 100).toFixed(1)}%)`);
+      setText('headerSub', `Quarterly model: $${(BASE.baseRev / 1e6).toFixed(2)}M base rev + $${(BASE_OUT.newArr / 1e3).toFixed(0)}k new ARR (${BASE_OUT.deals.toFixed(1)} deals), unified across GTM & P&L`);
+    }
+
+    function renderAll() {
+      const c = computeModel(STATE, BASE_OUT.deals);
+
+      // Slider readouts & pills
+      setText('aPriceVal', sg(STATE.aPriceD, 1) + '%');
+      setText('aCostVal',  sg(STATE.aCostD, 1) + '%');
+      setText('bPriceVal', sg(STATE.bPriceD, 1) + '%');
+      setText('bCostVal',  sg(STATE.bCostD, 1) + '%');
+      setTone('aPricePill', `${usd(BASE.aPrice)} → ${usd(c.aPrice)}`, STATE.aPriceD);
+      setTone('aCostPill',  `${usd(BASE.aCost)} → ${usd(c.aCost)}`,   STATE.aCostD, true);
+      setTone('bPricePill', `${usd(BASE.bPrice)} → ${usd(c.bPrice)}`, STATE.bPriceD);
+      setTone('bCostPill',  `${usd(BASE.bCost)} → ${usd(c.bCost)}`,   STATE.bCostD, true);
+
+      setTone('dsoPill',   `${BASE.dso}d → ${c.dso}d`, STATE.dsoD, true);
+      setTone('dioPill',   `${BASE.dio}d → ${c.dio}d`, STATE.dioD, true);
+      setTone('dpoPill',   `${BASE.dpo}d → ${c.dpo}d`, STATE.dpoD);
+      setTone('capexPill', `${BASE.capexPct.toFixed(1)}% → ${c.capexPct.toFixed(1)}%`, STATE.capexD, true);
+
+      setText('mktPill',   `${usd(BASE.mkt / 1e3).replace('$', '$')}k → ${usd(c.mkt / 1e3)}k`);
+      setText('salesPill', `${usd(BASE.sales / 1e3)}k → ${usd(c.sales / 1e3)}k`);
+      setText('elastVal',  STATE.elast.toFixed(1));
+      setText('l2oVal',    (BASE.l2o + STATE.l2oD).toFixed(1) + '%');
+      setText('cwVal',     (BASE.cw + STATE.cwD).toFixed(1) + '%');
+      setText('churnVal',  (BASE.churn + STATE.churnD).toFixed(1) + '%');
+
+      setText('ssotSyncSummary', `SSOT Unified • ${c.deals.toFixed(1)} Deals • ACV ${usd(c.acv)}`);
+
+      // KPIs
+      setText('revKpi', usd(c.totalRev));
+      setText('revSub', `Base $${(BASE.baseRev / 1e6).toFixed(2)}M + New $${(c.newArr / 1e3).toFixed(0)}k`);
+      setTone('revBadge', sg((c.totalRev / BASE_OUT.totalRev - 1) * 100, 1) + '%', c.totalRev - BASE_OUT.totalRev);
+
+      setText('gpKpi', usd(c.totalGP));
+      setText('gpSub', `GM: ${(c.totalGP / c.totalRev * 100).toFixed(1)}%`);
+      setTone('gpBadge', sUsd(c.totalGP - BASE_OUT.totalGP), c.totalGP - BASE_OUT.totalGP);
+
+      setText('ebitKpi', usd(c.ebit));
+      setText('ebitSub', `GP − S&M ${usd(c.sm)} − G&A ${usd(BASE.gaOpex)}`);
+      setTone('ebitBadge', sUsd(c.ebit - BASE_OUT.ebit), c.ebit - BASE_OUT.ebit);
+
+      setText('fcfKpi', usd(c.fcf));
+      setText('fcfSub', `CCC: ${c.ccc}d • CapEx & ΔNWC`);
+      setTone('fcfBadge', sUsd(c.fcf - BASE_OUT.fcf), c.fcf - BASE_OUT.fcf);
+
+      setText('arrKpi', usd(c.newArr));
+      setText('arrSub', `${c.deals.toFixed(1)} deals • Blended ACV ${usd(c.acv)}`);
+      setTone('arrBadge', sg((c.newArr / BASE_OUT.newArr - 1) * 100, 1) + '%', c.newArr - BASE_OUT.newArr);
+
+      setText('winKpi', (c.winRate * 100).toFixed(1) + '%');
+      setText('winSub', `Close-won ${(c.cw * 100).toFixed(1)}% • Close ${BASE.dec}%`);
+      setTone('winBadge', sg((c.winRate - BASE_OUT.winRate) * 100, 1) + ' pts', c.winRate - BASE_OUT.winRate);
+
+      setText('cacKpi', isFinite(c.cac) ? usd(c.cac) : '∞');
+      setText('cacSub', `S&M ${usd(c.sm)} ÷ ${c.deals.toFixed(1)} deals`);
+      setTone('cacBadge', sg((c.cac / BASE_OUT.cac - 1) * 100, 1) + '%', c.cac - BASE_OUT.cac, true);
+
+      setText('pbKpi', isFinite(c.payback) ? c.payback.toFixed(1) + ' mo' : '∞');
+      setText('pbSub', `LTV:CAC ${c.ltvCac.toFixed(1)}x`);
+      setTone('pbBadge', sg(c.payback - BASE_OUT.payback, 1) + ' mo', c.payback - BASE_OUT.payback, true);
+
+      // PVM Bridge
+      const p1 = BASE_OUT.totalGP + (c.acv - BASE_OUT.acv) * c.deals;
+      const p2 = p1 + (c.deals - BASE_OUT.deals) * BASE_OUT.acv;
+      const dPrice = p1 - BASE_OUT.totalGP, dVol = p2 - p1, dCost = c.totalGP - p2;
+      pvmChart.data.datasets[0].data = [[0, BASE_OUT.totalGP], [BASE_OUT.totalGP, p1], [p1, p2], [p2, c.totalGP], [0, c.totalGP]];
+      pvmChart.data.datasets[0].backgroundColor = ['#0f172a', dPrice >= 0 ? '#059669' : '#e11d48', dVol >= 0 ? '#059669' : '#e11d48', dCost >= 0 ? '#059669' : '#e11d48', '#1e293b'];
+      pvmChart.update();
+
+      cccChart.data.datasets[1].data = [c.dso, c.dio, -c.dpo, c.ccc];
+      cccChart.update();
+
+      fnChart.data.datasets[1].data = [c.leads / BASE_OUT.leads * 100, c.opps / BASE_OUT.opps * 100, c.deals / BASE_OUT.deals * 100, c.newArr / BASE_OUT.newArr * 100].map((v) => Math.round(v * 10) / 10);
+      fnChart.update();
+
+      // Break-even & decision
+      const denom = 1 + c.pricePct / 100;
+      const beDealChg = denom > 0 ? (1 / denom - 1) * 100 : 0;
+      const actDealChg = (c.deals / BASE_OUT.deals - 1) * 100;
+      const dealBuf = actDealChg - beDealChg;
+
+      setText('beDealChgVal', sg(beDealChg, 1) + '%');
+      setText('beDealChgSub', `${(BASE_OUT.deals / denom).toFixed(1)} deals hold ARR flat`);
+      setText('actDealChgVal', sg(actDealChg, 1) + '%');
+      setText('actDealChgSub', `${c.deals.toFixed(1)} deals`);
+
+      const bufEl = document.getElementById('dealBufVal');
+      bufEl.textContent = sg(dealBuf, 1) + ' pts';
+      bufEl.className = `text-xl font-bold mt-1 tabular-nums ${dealBuf >= -0.05 ? 'text-emerald-600' : 'text-rose-600'}`;
+      setText('dealBufSub', dealBuf >= -0.05 ? 'ARR at or above baseline' : 'ARR below baseline');
+      setText('capUseVal', (c.util * 100).toFixed(0) + '%');
+      setText('capUseSub', c.util > 1 ? 'Pipeline exceeds rep capacity' : 'Capacity covers pipeline');
+
+      const decEl = document.getElementById('fnDecisionBadge');
+      const flat = Math.abs(c.newArr - BASE_OUT.newArr) < 1 && Math.abs(c.payback - BASE_OUT.payback) < 0.05;
+      const verdicts = {
+        neutral: ['NEUTRAL: AT BASELINE', TONES.neu, 'At baseline — no ARR or payback trade-off yet.'],
+        go:      ['GO: ARR UP, PAYBACK HOLDS', TONES.pos, 'New ARR is at/above baseline and CAC payback holds.'],
+        caution: ['CAUTION: MIXED RESULT', 'bg-amber-50 text-amber-700 border border-amber-200', 'One of New ARR or CAC payback improved while the other slipped.'],
+        nogo:    ['NO-GO: ARR & PAYBACK WORSE', TONES.neg, 'Both New ARR and CAC payback trail baseline.']
+      };
+      const key = flat ? 'neutral'
+        : (c.newArr >= BASE_OUT.newArr - 1 && c.payback <= BASE_OUT.payback + 0.05) ? 'go'
+        : (c.newArr >= BASE_OUT.newArr - 1 || c.payback <= BASE_OUT.payback + 0.05) ? 'caution'
+        : 'nogo';
+      const [label, cls, vNote] = verdicts[key];
+
+      decEl.textContent = label;
+      decEl.className = `inline-flex items-center justify-center px-3.5 py-1 rounded-full text-xs font-bold tracking-wide ${cls}`;
+
+      document.getElementById('ssotCommentary').innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${cls}">${label}</span>
+          <span class="text-xs text-slate-500">${vNote}</span>
+        </div>
+        <p><strong>GTM → P&amp;L Flow:</strong> Marketing and Sales spend of <strong>${usd(c.sm)}</strong> generates <strong>${Math.round(c.leads)}</strong> leads and <strong>${c.deals.toFixed(1)}</strong> closed-won deals at a blended ACV of <strong>${usd(c.acv)}</strong>.</p>
+        <p><strong>Profitability &amp; Cash:</strong> Combined with ${usd(BASE.baseRev)} recurring base revenue, Total Revenue is <strong>${usd(c.totalRev)}</strong>, EBIT is <strong>${usd(c.ebit)}</strong> (${sUsd(c.ebit - BASE_OUT.ebit)} vs. base), and Free Cash Flow is <strong>${usd(c.fcf)}</strong> at a <strong>${c.ccc}-day</strong> CCC.</p>
+      `;
+
+      // Price sweep
+      const labels = [], arrSeries = [], pbSeries = [], radii = [];
+      for (let pp = -20; pp <= 20; pp += 2.5) {
+        const sim = computeModel({ ...STATE, aPriceD: pp, bPriceD: pp }, BASE_OUT.deals);
+        labels.push(sg(pp, 1) + '%');
+        arrSeries.push(Math.round(sim.newArr / 100) / 10);
+        pbSeries.push(isFinite(sim.payback) ? Math.round(sim.payback * 10) / 10 : null);
+        radii.push(Math.abs(pp - c.pricePct) <= 1.25 ? 6 : 2);
+      }
+      priceChart.data.labels = labels;
+      priceChart.data.datasets[0].data = arrSeries;
+      priceChart.data.datasets[0].pointRadius = radii;
+      priceChart.data.datasets[1].data = pbSeries;
+      priceChart.data.datasets[1].pointRadius = radii;
+      priceChart.update();
+
+      document.getElementById('ssotCommentary').innerHTML = `
+        <p><strong>GTM → P&amp;L Flow:</strong> Marketing and Sales spend of <strong>${usd(c.sm)}</strong> generates <strong>${Math.round(c.leads)}</strong> leads and <strong>${c.deals.toFixed(1)}</strong> closed-won deals at a blended ACV of <strong>${usd(c.acv)}</strong>.</p>
+        <p><strong>Profitability &amp; Cash:</strong> Combined with ${usd(BASE.baseRev)} recurring base revenue, Total Revenue is <strong>${usd(c.totalRev)}</strong>, EBIT is <strong>${usd(c.ebit)}</strong> (${sUsd(c.ebit - BASE_OUT.ebit)} vs. base), and Free Cash Flow is <strong>${usd(c.fcf)}</strong> at a <strong>${c.ccc}-day</strong> CCC.</p>
+      `;
+    }
+
+    function syncInputsFromState() {
+      Object.keys(STATE).forEach((k) => { const el = document.getElementById(k); if (el) el.value = STATE[k]; });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initCharts();
+      renderStaticMeta();
+      renderAll();
+
+      Object.keys(STATE).forEach((k) => {
+        document.getElementById(k)?.addEventListener('input', (e) => {
+          STATE[k] = parseFloat(e.target.value);
+          document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          Object.assign(STATE, p);
+          syncInputsFromState();
+          document.querySelectorAll('.preset-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.ssot-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tab;
+          document.querySelectorAll('.ssot-tab').forEach((t) => t.classList.toggle('active', t === tab));
+          document.getElementById('tab-finance').classList.toggle('hidden', target !== 'finance');
+          document.getElementById('tab-funnel').classList.toggle('hidden', target !== 'funnel');
+          [pvmChart, cccChart, fnChart, priceChart].forEach((ch) => ch?.resize());
+        });
+      });
+    });
+  </script>
+</body>
+</html>
