@@ -34,7 +34,6 @@
           <button type="button" class="ssot-tab active" data-tab="finance">Executive P&amp;L, PVM &amp; WC</button>
           <button type="button" class="ssot-tab" data-tab="funnel">Funnel, CAC &amp; Payback</button>
         </div>
-        <div id="ssotSyncSummary" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full tabular-nums"></div>
       </div>
     </nav>
 
@@ -377,7 +376,7 @@
       const aCM = BASE.aPrice - BASE.aCost, bCM = BASE.bPrice - BASE.bCost;
       setText('aBaseInfo', `Base Price: ${usd(BASE.aPrice)} | Base Cost: ${usd(BASE.aCost)} | Base CM: ${usd(aCM)} (${(aCM / BASE.aPrice * 100).toFixed(1)}%)`);
       setText('bBaseInfo', `Base Price: ${usd(BASE.bPrice)} | Base Cost: ${usd(BASE.bCost)} | Base CM: ${usd(bCM)} (${(bCM / BASE.bPrice * 100).toFixed(1)}%)`);
-      setText('headerSub', `Quarterly model: $${(BASE.baseRev / 1e6).toFixed(2)}M base rev + $${(BASE_OUT.newArr / 1e3).toFixed(0)}k new ARR (${BASE_OUT.deals.toFixed(1)} deals), unified across GTM & P&L`);
+      setText('headerSub', `Quarterly model: $${(BASE.baseRev / 1e6).toFixed(2)}M base rev + $${(BASE_OUT.newArr / 1e3).toFixed(0)}k new ARR (${BASE_OUT.leads.toLocaleString()} leads), unified across GTM & P&L`);
     }
 
     function renderAll() {
@@ -405,7 +404,6 @@
       setText('cwVal',     (BASE.cw + STATE.cwD).toFixed(1) + '%');
       setText('churnVal',  (BASE.churn + STATE.churnD).toFixed(1) + '%');
 
-      setText('ssotSyncSummary', `SSOT Unified • ${c.deals.toFixed(1)} Deals • ACV ${usd(c.acv)}`);
 
       // KPIs
       setText('revKpi', usd(c.totalRev));
