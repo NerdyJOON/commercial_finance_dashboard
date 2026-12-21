@@ -397,7 +397,7 @@
       setTone('dpoPill',   `${BASE.dpo}d → ${c.dpo}d`, STATE.dpoD);
       setTone('capexPill', `${BASE.capexPct.toFixed(1)}% → ${c.capexPct.toFixed(1)}%`, STATE.capexD, true);
 
-      setText('mktPill',   `${usd(BASE.mkt / 1e3).replace('$', '$')}k → ${usd(c.mkt / 1e3)}k`);
+      setText('mktPill',   `${usd(BASE.mkt / 1e3)}k → ${usd(c.mkt / 1e3)}k`);
       setText('salesPill', `${usd(BASE.sales / 1e3)}k → ${usd(c.sales / 1e3)}k`);
       setText('elastVal',  STATE.elast.toFixed(1));
       setText('l2oVal',    (BASE.l2o + STATE.l2oD).toFixed(1) + '%');
@@ -512,10 +512,6 @@
       priceChart.data.datasets[1].pointRadius = radii;
       priceChart.update();
 
-      document.getElementById('ssotCommentary').innerHTML = `
-        <p><strong>GTM → P&amp;L Flow:</strong> Marketing and Sales spend of <strong>${usd(c.sm)}</strong> generates <strong>${Math.round(c.leads)}</strong> leads and <strong>${c.deals.toFixed(1)}</strong> closed-won deals at a blended ACV of <strong>${usd(c.acv)}</strong>.</p>
-        <p><strong>Profitability &amp; Cash:</strong> Combined with ${usd(BASE.baseRev)} recurring base revenue, Total Revenue is <strong>${usd(c.totalRev)}</strong>, EBIT is <strong>${usd(c.ebit)}</strong> (${sUsd(c.ebit - BASE_OUT.ebit)} vs. base), and Free Cash Flow is <strong>${usd(c.fcf)}</strong> at a <strong>${c.ccc}-day</strong> CCC.</p>
-      `;
     }
 
     function syncInputsFromState() {
